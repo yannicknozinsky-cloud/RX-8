@@ -1,1 +1,61 @@
 
+The whole System is controlled by 1 ESP32
+
+1.Add Oiltemp, Watertemp and Oilpressure gauges.
+    -Build a pop up system for the midle of the dashboard.
+        -use a 4 bar lift system 
+                -> Gauges Display stays perpendicular all the time
+                -> construction can fully disapear
+            -use on servo to lift the whole system
+            -use another servo to lock the system in place
+                ->avoid shaking on bumpy roads
+    Programm:
+        if TS:
+            unlock the system (active lock)
+            use big servo to lift system
+            after fully lifted use small servo for an active lock
+        if !TS
+            unlock the active lock
+            lower whole system
+            use active lock again
+
+2. Add sporty toggle switches
+    -Build a plate with integrated toggle switches(TS) and a start engine Button
+        -Controll from left to right
+            - TS: ignition/Power
+            - Button: start engine
+            - TS: lift gauges
+            - TS: Power LED
+            - TS: for activating Gear shift led and other racing stuff
+    
+
+3. ADD LED
+    -Add RGB LED to the interior
+    -Build a small controll panel with Potentiometers an a previer LED
+        -Brigthness
+        -Red
+        -Green
+        -Blue
+    Programm:
+        ESP reads Potentiometer and calculates new color
+        if TS switch LEDs on
+
+4. ADD Carplay
+
+5. Change Digital Cockpit
+    Gauges:
+        -Speed
+        -RPM
+    Display 1:
+        -Gear
+        -Fuel
+    Display 2:
+        G Forces
+    LED Strip
+        for perfect gear shift
+
+    Programm:
+        -Read CAN-Bus data -> translate Speed and RPM and fuel -> calculate gear and perfect shift moment -> translate speed and rpm for gauges-> send to displays and gauges
+        -Read extern MPU -> calculate G force -> send to display
+        
+        -if TS an -> LED strip for perfekt gear shift
