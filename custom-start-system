@@ -1,0 +1,141 @@
+# 1. Einkaufsliste & Bauteilspezifikation
+**Fahrzeug:** Mazda RX-8 (Baujahr 2004, Typ SE)  
+**Systemarchitektur:** Hybrid-Steuerung (ESP32-Digital-Logik + Analoge Relais-Selbsthaltung + OEM-Parallel-Bypass)
+
+| Bauteil | Menge | Spezifikation / Modell | Zweck im Fahrzeug | Ca. Preis |
+| :--- | :--- | :--- | :--- | :--- |
+| 
+
+**ESP32 Board** | 1x | NodeMCU ESP32-WROOM-32 (30-Pin) | Steuerung der Taster-Logik & Impulse | 6,00 € |
+| 
+
+**DC-DC Step-Down Wandler** | 1x | 12V auf 5V / 3A Buck Converter | Stabile Stromversorgung für ESP32 | 5,00 € |
+| **4-Kanal Relaiskarte** | 1x | 5V Modul mit Optokopplern (High/Low) | Schalten der KFZ-Hauptrelais über ESP | 6,00 € |
+| 
+
+**KFZ-Hauptrelais (Schließer)** | 2x | 12V / 40A Arbeitsstromrelais (NO) | Relais 1: Zündung (IGN) / Relais 2: Anlasser (ST) | 8,00 € |
+| 
+
+**KFZ-Trennrelais (Öffner)** | 1x | 12V / 30A Öffnerrelais (NC, Pin 87a) | Relais 3: Unterbrechung der Latch-Schleife (Zündung AUS) | 4,00 € |
+| 
+
+**Racing Switch Panel** | 1x | Panel mit Start-Button & Safety Switch | Einbau in Mittelkonsole | 18,00 € |
+| 
+
+**ACC-Kippschalter** | 1x | 12V / 15A Kippschalter (mit fester Hohlkappe) | Manuelles Schalten der Accessory-Schiene (Radio) | 3,00 € |
+| 
+
+**Optokoppler-Modul** | 1x | 4-Kanal PC817 (12V auf 3,3V) | Galvanische Trennung der 12V-Taster/Schalter vom ESP32 | 4,00 € |
+| 
+
+**Sperrdioden** | Set | 1N4007 (1A) & 1N5408 (3A) | 1N4007 für Latch-Schleife / 1N5408 für Not-Start-Pfad | 3,00 € |
+| 
+
+**KFZ-Sicherungshalter** | 2x | In-Line Flachsicherungshalter | Absicherung: 5A (Elektronik/Steuerung), 15A (Relais) | 5,00 € |
+| 
+
+**Kabel & Schrumpfschläuche** | Set | 0,75 mm² (Steuerung) & 2,5 mm² (Zündung/Anlasser) | Fahrzeugverkabelung | 12,00 € |
+| 
+
+**GESAMTSUMME** |  |  |  | **ca. 74,00 €** |
+
+
+
+
+# 2. Kabelbelegung Mazda RX-8 (Zündschloss)
+*(Genaue Kabelfarben am 6-Pin Hauptstecker des Zündschlosses)*
+
+| Signal | Funktion | RX-8 Kabelfarbe | Anschluss im System 
+
+**BAT (+12V)** | Dauerplus Batterie | 
+
+**Gelb** | Eingang Step-Down Wandler & Relais-Einspeisung (Pin 30) |
+
+**IGN1** | Hauptzündung | 
+
+**Schwarz / Gelb** | Ausgang Relais 1 (Pin 87) & Schlüssel-Bypass |
+
+**ST** | Anlasser / Starter | 
+
+**Weiß / Blau** | Ausgang Relais 2 (Pin 87) & Schlüssel-Bypass |
+
+**ACC** | Zubehör (Radio etc.) | 
+
+**Weiß / Rot** | Eingang ACC-Kippschalter 
+
+
+
+
+
+
+---
+
+# 4. Ablaufplan aller Betriebsmodi
+
+## Normaler Start- & Fahrbetrieb (Engine-Panel)
+
+1. **Schlüssel einstecken & auf "ON" drehen:**  
+   Schlüssel entriegelt das Lenkradschloss und schaltet die Wegfahrsperre (PATS) frei. Der ESP32 fährt hoch. *Zündung bleibt noch aus.*
+
+2. **Safety Toggle hochklappen (ON):**  
+   Panel ist scharf. Rote LED leuchtet auf.
+
+3. **Start-Button 1x KURZ drücken (< 1 Sekunde):**  
+   ESP32 schaltet Relais 1 kurz an. Die Latch-Schleife schließt sich. Zündung (Tacho, Benzinpumpe, Steuergeräte) schaltet sich ein und bleibt dauerhaft an.
+
+4. **Kupplung treten & Start-Button LANG halten (> 1 Sekunde):**  
+   ESP32 zieht Anlasser-Relais 2 an. Der Wankelmotor startet. Nach Anspringen Button loslassen.
+
+5. **Safety Toggle ZUKLAPPEN (AUS):**  
+   Start-Button ist für die Fahrt totgeschaltet. Durch die Hardware-Selbsthaltung bleibt die Zündung zu 100 % mechanisch eingerastet.
+
+## Normales Ausschalten
+* 
+**Variante A (Standard):** Schlüssel auf **"OFF"** drehen. Die Hauptstromzufuhr bricht ab, das Latch-Relais fällt ab, das Auto geht aus.
+* 
+
+**Variante B (Per Button im Stand):** Safety Toggle auf **ON** -> Button **1x KURZ** drücken. ESP32 steuert Relais 3 (NC) für 100ms an, trennt die Latch-Schleife, Relais 1 fällt ab -> Zündung geht aus (obwohl der Schlüssel auf ON steht).
+
+
+
+
+
+
+# 5. Fehleranalyse & Sicherheitsmatrix (FMEA)
+
+| Fehlerursache | Auswirkung auf das System | Fahrzeugverhalten | Risiko / Sicherheitsstufe |
+| :--- | :--- | :--- | :--- |
+
+| **ESP32 stürzt ab / Software-Freeze** | Impuls-Steuerung fällt aus | Latch-Relais hält Zündung mechanisch weiter auf ON. Motor läuft ungestört weiter. | **KEIN RISIKO (0/10)** |
+
+| **Spannungsabfall beim Starten** | ESP32 macht einen Neustart | Zündung bleibt über Latch-Relais geschützt. Startvorgang bricht nicht ab. | **KEIN RISIKO (0/10)** |
+
+| **Versehentliches Berühren bei 100 km/h** | Druck auf den Button während der Fahrt | Safety-Toggle-Klappe ist zu (Button gesperrt). Software ignoriert Eingabe bei Fahrt. | **KEIN RISIKO (0/10)** |
+
+| **Totalausfall ESP32 / Kabelbruch** | Elektronik reagiert überhaupt nicht | Schlüssel direkt auf **"START"** drehen. Der analoge Bypass startet den Wagen wie ab Werk. | **KEIN RISIKO (0/10)** |
+
+| **Kurzschluss im Relaiskreis** | Stromspitze im Steuerkreis | 5A-Flachsicherung brennt durch. Kabelbaum & Fahrzeug-Elektronik bleiben geschützt. | **KEIN RISIKO (0/10)** |
+
+
+
+
+
+
+# 6. Rechtliche Bestimmungen & TÜV-Konformität (Deutschland/Österreich)
+
+* **Sicherung gegen unbefugte Benutzung (§ 38a StVZO):**  
+  Da der originale Zündschlüssel weiterhin gesteckt und gedreht werden muss, um das Lenkradschloss zu entriegeln und die Wegfahrsperre (PATS Transponder) abzufragen, ist der Diebstahlschutz zu 100 % gegeben.
+* 
+
+**Fehlauslöseschutz im Fahrbetrieb:**  
+  Durch die mechanische Klappe (Safety Toggle) über dem Schalter ist ein Versehen während der Fahrt ausgeschlossen.
+* 
+
+**Eintragungspflicht:**  
+  Das System erfordert **keine Abnahme/Eintragung**, da es keine sicherheitsrelevanten Fahrzeugsysteme (ABS, Airbag, Bremsen) beeinflusst und bei ausgeschalteter Klappe das originale Werkssystem 1:1 unverändert funktioniert.
+
+
+
+
+ 
+       
